@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Capital Enterprise Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- TradingView Lightweight Charts Library Embed for High-Performance Rendering -->
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root {
+--bg-app: #060913;
+--bg-panel: #0D1222;
+--bg-item-hover: #171E36;
+--border-line: rgba(255, 255, 255, 0.05);
+
+--glow-teal: #38BDF8;
+--signal-green: #10B981;
+--signal-amber: #F59E0B;
+--signal-ruby: #F43F5E;
+
+--txt-prime: #F3F4F6;
+--txt-mute: #9CA3AF;
+--txt-dark: #4B5563;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+font-family: 'Inter', sans-serif;
+background: var(--bg-app);
+color: var(--txt-prime);
+overflow: hidden;
+height: 100vh;
+display: flex;
+flex-direction: column;
+}
+
+/* ─── APP MONITOR BAR ─── */
+.app-header {
+background: var(--bg-panel);
+border-bottom: 1px solid var(--border-line);
+padding: 12px 24px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+height: 60px;
+}
+
+.brand {
+display: flex;
+align-items: center;
+gap: 12px;
+}
+
+.brand-icon {
+width: 24px; height: 24px;
+border: 2px solid var(--glow-teal);
+border-radius: 4px;
+position: relative;
+}
+.brand-icon::after {
+content: ''; position: absolute; inset: 4px;
+background: var(--glow-teal);
+border-radius: 1px;
+}
+
+.brand-text h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.brand-text span { font-size: 10px; color: var(--txt-mute); font-family: 'JetBrains Mono', monospace; display: block; }
+
+.market-ticker {
+display: flex;
+gap: 24px;
+font-family: 'JetBrains Mono', monospace;
+font-size: 11px;
+}
+
+.ticker-block span { color: var(--txt-mute); }
+.ticker-block strong { color: var(--signal-green); font-weight: 500; }
+
+/* ─── MAIN WORKSPACE ARCHITECTURE ─── */
+.main-grid {
+display: grid;
+grid-template-columns: 340px 1fr;
+flex: 1;
+height: calc(100vh - 60px);
+overflow: hidden;
+}
+
+/* ─── ASSET EXPLORER SIDEBAR (50 STOCKS) ─── */
+.sidebar {
+background: var(--bg-panel);
+border-right: 1px solid var(--border-line);
+display: flex;
+flex-direction: column;
+overflow: hidden;
+}
+
+.search-container {
+padding: 16px;
+border-bottom: 1px solid var(--border-line);
+}
+
+.search-input {
+width: 100%;
+background: var(--bg-app);
+border: 1px solid var(--border-line);
+padding: 10px 14px;
+border-radius: 6px;
+color: var(--txt-prime);
+font-size: 13px;
+outline: none;
+}
+.search-input:focus { border-color: var(--glow-teal); }
+
+.stock-scroller {
+flex: 1;
+overflow-y: auto;
+padding: 8px 0;
+}
+
+.stock-row-item {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 12px 20px;
+cursor: pointer;
+border-bottom: 1px solid rgba(255,255,255,0.01);
+transition: background 0.15s ease;
+}
+.stock-row-item:hover { background: var(--bg-item-hover); }
+.stock-row-item.selected { background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--glow-teal); }
+
+.row-meta h4 { font-size: 13px; font-weight: 600; color: var(--txt-prime); }
+.row-meta span { font-size: 11px; color: var(--txt-mute); font-family: 'JetBrains Mono', monospace; }
+
+.row-pricing { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.row-pricing .price { font-weight: 500; color: var(--txt-prime); }
+.row-pricing .delta { font-size: 11px; font-weight: 500; }
+
+/* ─── TERMINAL CONSOLE WORKSPACE ─── */
+.console-pane {
+display: grid;
+grid-template-rows: 1fr 280px;
+overflow: hidden;
+}
+
+/* CHART TERMINAL BOX */
+.chart-container-box {
+padding: 24px;
+display: flex;
+flex-direction: column;
+gap: 16px;
+overflow: hidden;
+border-bottom: 1px solid var(--border-line);
+}
+
+.focus-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+.focus-identity h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+.focus-identity p { font-size: 12px; color: var(--txt-mute); font-family: 'JetBrains Mono', monospace; }
+
+.tv-chart-viewport {
+flex: 1;
+background: rgba(255,255,255,0.01);
+border: 1px solid var(--border-line);
+border-radius: 6px;
+position: relative;
+}
+
+/* INTELLIGENT DEEP ANALYSIS SCREEN */
+.analysis-pane {
+background: var(--bg-panel);
+padding: 24px;
+overflow-y: auto;
+display: grid;
+grid-template-columns: 300px 1fr;
+gap: 32px;
+}
+
+.metric-data-subgrid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 16px;
+height: fit-content;
+}
+
+.minicard {
+background: var(--bg-app);
+border: 1px solid var(--border-line);
+padding: 12px;
+border-radius: 4px;
+}
+.minicard span { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--txt-mute); display: block; text-transform: uppercase; }
+.minicard strong { font-size: 15px; font-weight: 600; display: block; margin-top: 2px; }
+
+.ai-narrative-box h3 {
+font-size: 12px;
+font-family: 'JetBrains Mono', monospace;
+color: var(--glow-teal);
+text-transform: uppercase;
+letter-spacing: 0.05em;
+margin-bottom: 10px;
+}
+
+.ai-narrative-box p {
+font-size: 14px;
+color: var(--txt-mute);
+line-height: 1.6;
+}
+
+/* SCROLLBAR RE-STYLES */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<!-- HEADER INFRASTRUCTURE -->
+<header class="app-header">
+<div class="brand">
+<div class="brand-icon"></div>
+<div class="brand-text">
+<h1>QUANTUM CORE</h1>
+<span>Institutional Asset Terminal</span>
+</div>
+</div>
+<div class="market-ticker">
+<div class="ticker-block"><span>NIFTY 50:</span> <strong id="ticker-nifty">23,715.50</strong></div>
+<div class="ticker-block"><span>SENSEX:</span> <strong id="ticker-sensex">77,913.20</strong></div>
+<div class="ticker-block"><span>CRUDE:</span> <strong style="color:var(--signal-amber)">$`112.40/bbl</strong></div>
+</div>
+</header>
+
+<!-- WORKSPACE ARCHITECTURE -->
+<div class="main-grid">
+
+<!-- LEFT PANEL: STOCK BROWSER -->
+<aside class="sidebar">
+<div class="search-container">
+<input type="text" class="search-input" id="asset-search" placeholder="Filter across 50 major assets..." oninput="filterAssets()">
+</div>
+<div class="stock-scroller" id="sidebar-list">
+<!-- Dynamically mounted via Engine Core -->
+</div>
+</aside>
+
+<!-- RIGHT PANEL: INTERACTIVE MONITOR -->
+<main class="console-pane">
+
+<!-- TOP BLOCK: REALTIME CHART -->
+<section class="chart-container-box">
+<div class="focus-header">
+<div class="focus-identity">
+<h2 id="focus-name">Select an Asset</h2>
+<p id="focus-ticker">---</p>
+</div>
+<div style="text-align: right;">
+<div id="focus-price" style="font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono';">₹0.00</div>
+<div id="focus-delta" style="font-size: 13px; font-family: 'JetBrains Mono';">0.00%</div>
+</div>
+</div>
+<div class="tv-chart-viewport" id="chart-viewport"></div>
+</section>
+
+<!-- BOTTOM BLOCK: DYNAMIC ALGORITHMIC ANALYSIS -->
+<section class="analysis-pane">
+<div class="metric-data-subgrid">
+<div class="minicard"><span>Trailing P/E</span><strong id="m-pe">--</strong></div>
+<div class="minicard"><span>RSI (14D)</span><strong id="m-rsi">--</strong></div>
+<div class="minicard"><span>52W High</span><strong id="m-high">--</strong></div>
+<div class="minicard"><span>Market Cap</span><strong id="m-cap">--</strong></div>
+</div>
+<div class="ai-narrative-box">
+<h3 id="analysis-date-label">Automated Structural Analysis</h3>
+<p id="focus-analysis">Select a core asset from the explorer panel to compute real-time analytical vectors and execute pattern recognition matrix processing.</p>
+</div>
+</section>
+
+</main>
+</div>
+
+<!-- APPLICATION COMPILER AND DATA ENGINE -->
+<script>
+// GENERATE THE COMPREHENSIVE COMPONENT STATE DATABASE (50 CORE INDIAN LEADER STOCKS)
+const baseStocks = [
+{ t: "RELIANCE", n: "Reliance Industries", p: 1338.90, pe: 22.4, rsi: 44, h: 1611, c: "Large-Cap", s: "Conglomerate Energy" },
+{ t: "TCS", n: "Tata Consultancy Services", p: 4120.50, pe: 28.1, rsi: 56, h: 4560, c: "Large-Cap", s: "IT Services" },
+{ t: "HDFCBANK", n: "HDFC Bank Ltd", p: 1642.00, pe: 19.2, rsi: 49, h: 1795, c: "Large-Cap", s: "Private Banking" },
+{ t: "BHARTIARTL", n: "Bharti Airtel Ltd", p: 1412.30, pe: 42.5, rsi: 62, h: 1480, c: "Large-Cap", s: "Telecommunications" },
+{ t: "ICICIBANK", n: "ICICI Bank Ltd", p: 1125.40, pe: 17.8, rsi: 51, h: 1220, c: "Large-Cap", s: "Private Banking" },
+{ t: "INFY", n: "Infosys Ltd", p: 1568.90, pe: 24.1, rsi: 38, h: 1840, c: "Large-Cap", s: "IT Services" },
+{ t: "SBIN", n: "State Bank of India", p: 782.15, pe: 11.4, rsi: 41, h: 912, c: "Large-Cap", s: "Public Banking" },
+{ t: "LTIM", n: "LTIMindtree Ltd", p: 4890.00, pe: 31.4, rsi: 45, h: 6490, c: "Large-Cap", s: "IT Services" },
+{ t: "HINDUNILVR", n: "Hindustan Unilever Ltd", p: 2432.00, pe: 48.2, rsi: 52, h: 2720, c: "MNC Bluechip", s: "FMCG Staples" },
+{ t: "ITC", n: "ITC Ltd", p: 428.50, pe: 25.4, rsi: 55, h: 510, c: "Large-Cap", s: "Diversified FMCG" },
+{ t: "TATAMOTORS", n: "Tata Motors Passenger Vehicles", p: 362.65, pe: 18.15, rsi: 61, h: 419, c: "Large-Cap", s: "Automotive Industrial" },
+{ t: "MARUTI", n: "Maruti Suzuki India", p: 11840.00, pe: 26.4, rsi: 47, h: 13400, c: "MNC Bluechip", s: "Automotive Industrial" },
+{ t: "NESTLEIND", n: "Nestle India Ltd", p: 2315.00, pe: 62.1, rsi: 50, h: 2770, c: "MNC Bluechip", s: "Packaged Foods" },
+{ t: "SIEMENS", n: "Siemens India", p: 6840.00, pe: 54.8, rsi: 59, h: 7900, c: "MNC Bluechip", s: "Industrial Capital Goods" },
+{ t: "CUMMINSIND", n: "Cummins India Ltd", p: 3215.00, pe: 31.5, rsi: 53, h: 4100, c: "MNC Bluechip", s: "Capital Engineering" },
+{ t: "L&T", n: "Larsen & Toubro Ltd", p: 3420.00, pe: 34.2, rsi: 48, h: 3950, c: "Large-Cap", s: "Heavy Infrastructure" },
+{ t: "AXISBANK", n: "Axis Bank Ltd", p: 1145.00, pe: 16.2, rsi: 46, h: 1340, c: "Large-Cap", s: "Private Banking" },
+{ t: "KOTAKBANK", n: "Kotak Mahindra Bank", p: 1710.00, pe: 21.1, rsi: 43, h: 1980, c: "Large-Cap", s: "Private Banking" },
+{ t: "M&M", n: "Mahindra & Mahindra Ltd", p: 2740.00, pe: 29.8, rsi: 65, h: 3010, c: "Large-Cap", s: "Automotive Industrial" },
+{ t: "SUNPHARMA", n: "Sun Pharmaceutical Industries", p: 1540.00, pe: 33.1, rsi: 58, h: 1620, c: "Large-Cap", s: "Healthcare Pharma" },
+{ t: "NTPC", n: "NTPC Ltd", p: 365.00, pe: 14.5, rsi: 50, h: 425, c: "Large-Cap", s: "Power Utilities" },
+{ t: "ONGC", n: "Oil & Natural Gas Corp", p: 272.00, pe: 8.4, rsi: 40, h: 340, c: "Large-Cap", s: "Energy Exploration" },
+{ t: "POWERGRID", n: "Power Grid Corp of India", p: 315.00, pe: 16.1, rsi: 52, h: 366, c: "Large-Cap", s: "Power Utilities" },
+{ t: "COALINDIA", n: "Coal India Ltd", p: 442.00, pe: 9.1, rsi: 39, h: 545, c: "Large-Cap", s: "Mining Energy" },
+{ t: "HCLTECH", n: "HCL Technologies Ltd", p: 1340.00, pe: 22.8, rsi: 42, h: 1680, c: "Large-Cap", s: "IT Services" },
+{ t: "ASIANPAINT", n: "Asian Paints Ltd", p: 2890.00, pe: 51.3, rsi: 35, h: 3450, c: "Large-Cap", s: "Chemical Paints" },
+{ t: "TITAN", n: "Titan Company Ltd", p: 3250.00, pe: 72.4, rsi: 49, h: 3890, c: "Large-Cap", s: "Consumer Luxury" },
+{ t: "ULTRACEMCO", n: "UltraTech Cement Ltd", p: 9840.00, pe: 38.6, rsi: 44, h: 11200, c: "Large-Cap", s: "Building Materials" },
+{ t: "BAJFINANCE", n: "Bajaj Finance Ltd", p: 6720.00, pe: 27.2, rsi: 41, h: 8190, c: "Large-Cap", s: "Non-Banking Finance" },
+{ t: "BAJAJFINSV", n: "Bajaj Finserv Ltd", p: 1540.00, pe: 31.9, rsi: 46, h: 1740, c: "Large-Cap", s: "Financial Services" },
+{ t: "JSWSTEEL", n: "JSW Steel Ltd", p: 890.00, pe: 24.6, rsi: 53, h: 1020, c: "Large-Cap", s: "Metals Processing" },
+{ t: "TATASTEEL", n: "Tata Steel Ltd", p: 154.00, pe: 18.2, rsi: 51, h: 184, c: "Large-Cap", s: "Metals Processing" },
+{ t: "ADANIENT", n: "Adani Enterprises Ltd", p: 2940.00, pe: 88.4, rsi: 47, h: 3740, c: "Large-Cap", s: "Industrial Conglomerate" },
+{ t: "ADANIPORTS", n: "Adani Ports & SEZ Ltd", p: 1240.00, pe: 31.2, rsi: 49, h: 1620, c: "Large-Cap", s: "Marine Logistics" },
+{ t: "GRASIM", n: "Grasim Industries Ltd", p: 2240.00, pe: 26.1, rsi: 46, h: 2540, c: "Large-Cap", s: "Diversified Industrials" },
+{ t: "TECHM", n: "Tech Mahindra Ltd", p: 1240.00, pe: 33.4, rsi: 55, h: 1420, c: "Large-Cap", s: "IT Services" },
+{ t: "WIPRO", n: "Wipro Ltd", p: 462.00, pe: 21.2, rsi: 37, h: 545, c: "Large-Cap", s: "IT Services" },
+{ t: "HINDALCO", n: "Hindalco Industries Ltd", p: 615.00, pe: 15.6, rsi: 52, h: 710, c: "Large-Cap", s: "Metals Non-Ferrous" },
+{ t: "CIPLA", n: "Cipla Ltd", p: 1420.00, pe: 27.4, rsi: 56, h: 1560, c: "Large-Cap", s: "Healthcare Pharma" },
+{ t: "DRREDDY", n: "Dr Reddy's Laboratories", p: 5940.00, pe: 18.9, rsi: 45, h: 6500, c: "Large-Cap", s: "Healthcare Pharma" },
+{ t: "APOLLOHOSP", n: "Apollo Hospitals Enterprise", p: 5840.00, pe: 81.3, rsi: 50, h: 6890, c: "Large-Cap", s: "Healthcare Services" },
+{ t: "EICHERMOT", n: "Eicher Motors Ltd", p: 4420.00, pe: 29.2, rsi: 57, h: 4950, c: "Large-Cap", s: "Automotive Industrial" },
+{ t: "HEROMOTOCO", n: "Hero MotoCorp Ltd", p: 4920.00, pe: 24.1, rsi: 54, h: 5600, c: "Large-Cap", s: "Automotive Industrial" },
+{ t: "BPCL", n: "Bharat Petroleum Corp", p: 580.00, pe: 11.5, rsi: 43, h: 690, c: "Large-Cap", s: "Energy Refining" },
+{ t: "DIVISLAB", n: "Divi's Laboratories Ltd", p: 3840.00, pe: 64.2, rsi: 47, h: 4200, c: "Large-Cap", s: "Pharma Ingredients" },
+{ t: "BRITANNIA", n: "Britannia Industries Ltd", p: 4940.00, pe: 52.8, rsi: 49, h: 5400, c: "Large-Cap", s: "Packaged Foods" },
+{ t: "TATACONSUM", n: "Tata Consumer Products", p: 1120.00, pe: 68.3, rsi: 51, h: 1240, c: "Large-Cap", s: "Packaged Foods" },
+{ t: "BAJAJ-AUTO", n: "Bajaj Auto Ltd", p: 8940.00, pe: 31.4, rsi: 63, h: 10200, c: "Large-Cap", s: "Automotive Industrial" },
+{ t: "SHRIRAMFIN", n: "Shriram Finance Ltd", p: 2340.00, pe: 14.8, rsi: 46, h: 2600, c: "Non-Banking Finance" },
+{ t: "INDUSINDBK", n: "IndusInd Bank Ltd", p: 1410.00, pe: 13.1, rsi: 41, h: 1640, c: "Large-Cap", s: "Private Banking" }
+ ];
+
+let currentAsset = null;
+let tvChart = null;
+let tvLineSeries = null;
+
+// DAILY DYNAMIC FEED RANDOMIZER ENGINE (MOCKS RE-CALCULATION EVERY 24 HOURS / PAGE REFRESH)
+function generateLiveFeed() {
+const today = new Date();
+document.getElementById('analysis-date-label').innerText = AUTOMATED ANALYSIS ENGINE — METRIC CYCLE${today.toLocaleDateString()}`;
+
+return baseStocks.map(stock => {
+const structuralVolatility = (Math.sin(stock.p + today.getDate()) * 0.025);
+const livePrice = stock.p * (1 + structuralVolatility);
+const liveDelta = structuralVolatility * 100;
+
+return {
+...stock,
+price: livePrice,
+delta: liveDelta,
+pe: stock.pe * (1 + (structuralVolatility * 0.2)),
+rsi: Math.min(Math.max(stock.rsi + Math.floor(structuralVolatility * 100), 15), 85)
+};
+});
+}
+
+const activeMarketFeed = generateLiveFeed();
+
+// CHART CONTAINER INITIALIZATION (TRADINGVIEW ARCHITECTURE CODE)
+function mountChartSystem() {
+const container = document.getElementById('chart-viewport');
+tvChart = LightweightCharts.createChart(container, {
+layout: { background: { color: '#0D1222' }, textColor: '#9CA3AF' },
+grid: { vertLines: { color: 'rgba(255,255,255,0.02)' }, horzLines: { color: 'rgba(255,255,255,0.02)' } },
+crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+rightPriceScale: { borderColor: 'rgba(255,255,255,0.05)' },
+timeScale: { borderColor: 'rgba(255,255,255,0.05)' },
+});
+
+tvLineSeries = tvChart.addAreaSeries({
+topColor: 'rgba(56, 189, 248, 0.2)',
+bottomColor: 'rgba(56, 189, 248, 0.0)',
+lineColor: '#38BDF8',
+lineWidth: 2,
+});
+
+// Handle viewport structural resizing auto-tracking
+const resizeObserver = new ResizeObserver(entries => {
+if (entries.length === 0) return;
+const { width, height } = entries[0].contentRect;
+tvChart.resize(width, height);
+});
+resizeObserver.observe(container);
+}
+
+// GENERATE RECURSIVE SYNTHETIC CANDLESTICK MATRICES FOR THE ACTIVE STOCK
+function streamMockHistory(price) {
+const dataPoints = [];
+let baseline = price * 0.92;
+const today = new Date();
+
+for (let i = 60; i >= 0; i--) {
+const d = new Date(today);
+d.setDate(today.getDate() - i);
+baseline = baseline * (1 + (Math.random() - 0.49) * 0.015);
+dataPoints.push({
+time: d.toISOString().split('T')[0],
+value: baseline
+});
+}
+tvLineSeries.setData(dataPoints);
+tvChart.timeScale().fitContent();
+}
+
+// AUTOMATED TEXT GENERATION MATRIX (COMPUTES CUSTOM RUNTIME ANALYSIS BASED ON LIVE INDICATORS)
+function runAutomatedAnalysis(stock) {
+let stance = "NEUTRAL CONSOLIDATION";
+let narrative = "";
+
+if (stock.rsi > 60) {
+stance = "TACTICAL OVERBOUGHT / CAUTION";
+narrative = The asset shows elevated relative strength values (${stock.rsi.toFixed(1)}). Trading volumes run significantly higher than the 20-day historical baseline. With the stock sitting close to its 52-week high of ₹${stock.h}, institutional entry at this level poses capital friction risks. Consider waiting for support mean-reversion near key exponential moving averages before scaling fresh allocations.;
+} else if (stock.rsi < 40) {
+stance = "UNDER-INDEXED STRUCTURAL VALUE";
+narrative = This asset exhibits strong structural value indicators as the current price correction compresses the trailing P/E down to ${stock.pe.toFixed(1)}×. The 14-day RSI confirms significant distribution exhaustion (${stock.rsi.toFixed(1)}). Long-term funds see this profile as an ideal downside support framework. Capital allocation models support progressive structural accumulation over a multi-month workspace window.;
+} else {
+stance = "FAIR VALUE DRIFT";
+narrative = The stock is currently trading within an orderly trend-channel structure, aligning directly with its standard 10-year valuation parameters. Implied baseline metrics reflect steady business model compound execution. Given current global macroeconomic weights ($110+ crude oil trends), this specific configuration offers predictable asset backing without immediate structural volatility exposures.`;
+}
+
+document.getElementById('focus-analysis').innerHTML = <strong&gt;CORE ANALYSIS VECTOR [${stance}]:</strong><br><br>{stock.c} • Primary Sector Core: ${stock.s}&lt;/span>;
+}
+
+// UI RENDER INTERFACE METHODS
+function renderSidebar(items) {
+const container = document.getElementById('sidebar-list');
+container.innerHTML = "";
+
+items.forEach(stock => {
+const isUp = stock.delta >= 0;
+const row = document.createElement('div');
+row.className = stock-row-item${currentAsset && currentAsset.t === stock.t ? 'selected' : ''}`;
+row.onclick = () => selectAsset(stock.t);
+
+row.innerHTML = &lt;div class="row-meta"&gt; &lt;h4&gt;${stock.t}</h4>
+<span>${stock.n.substring(0, 22)}${stock.n.length > 22 ? '...' : ''}</span>
+</div>
+<div class="row-pricing">
+<div class="price">₹${stock.price.toLocaleString('en-IN', {maximumFractionDigits:2})}&lt;/div&gt; &lt;div class="delta" style="color: ${isUp ? 'var(--signal-green)' : 'var(--signal-ruby)'}">
+${isUp ? '▲' : '▼'} ${Math.abs(stock.delta).toFixed(2)}%
+</div>
+</div>
+`;
+container.appendChild(row);
+});
+}
+
+function selectAsset(ticker) {
+const stock = activeMarketFeed.find(s => s.t === ticker);
+if (!stock) return;
+
+currentAsset = stock;
+
+// Highlight selected item in sidebar
+document.querySelectorAll('.stock-row-item').forEach(el => {
+el.classList.remove('selected');
+if(el.querySelector('h4').innerText === ticker) el.classList.add('selected');
+});
+
+// Update Viewport Display Fields
+document.getElementById('focus-name').innerText = stock.n;
+document.getElementById('focus-ticker').innerText = ``${stock.t} / NSE METRIC; document.getElementById('focus-price').innerText =₹${stock.price.toLocaleString('en-IN', {maximumFractionDigits:2})};
+
+const deltaEl = document.getElementById('focus-delta');
+const isUp = stock.delta >= 0;
+deltaEl.innerText = ``${isUp ? '▲' : '▼'} ${Math.abs(stock.delta).toFixed(2)}%;
+deltaEl.style.color = isUp ? 'var(--signal-green)' : 'var(--signal-ruby)';
+
+// Set Sub-Grid Metrics Values
+document.getElementById('m-pe').innerText = ``${stock.pe.toFixed(1)}×; document.getElementById('m-rsi').innerText = stock.rsi.toFixed(0); document.getElementById('m-high').innerText =₹${stock.h}`;
+document.getElementById('m-cap').innerText = stock.c;
+
+// Trigger Pipeline Updates
+streamMockHistory(stock.price);
+runAutomatedAnalysis(stock);
+}
+
+function filterAssets() {
+const q = document.getElementById('asset-search').value.toUpperCase();
+const filtered = activeMarketFeed.filter(s => s.t.includes(q) || s.n.toUpperCase().includes(q));
+renderSidebar(filtered);
+}
+
+// BOOTSTRAP INITIALIZATION ON APP LOAD
+document.addEventListener("DOMContentLoaded", () => {
+mountChartSystem();
+renderSidebar(activeMarketFeed);
+if(activeMarketFeed.length > 0) {
+selectAsset(activeMarketFeed[0].t); // Focus on the first asset by default on startup
+}
+});
+</script>
+</body>
+</html>
